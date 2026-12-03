@@ -9,7 +9,9 @@
 
 ## 建议决策
 
-C++20 + OpenGL 4.5 Core + CMake，Windows 优先；普通 Forward PBR 为正确性基线，完成阴影、IBL 和交互场景后，以 Forward+ 作为单一深入专题。资源解析等外围功能使用库；核心渲染算法自主实现。
+C++20 + OpenGL 4.5 Core + CMake，Windows 优先；普通 Forward PBR 为正确性基线，完成阴影、IBL 和交互场景后，优先评估 Forward+ 作为单一深入专题。资源解析等外围功能使用库；核心渲染算法自主实现。
+
+用户提出以实时游戏场景、画质设置与帧率监测驱动算法比较；这不等于接受当前 API 或确定 Forward+。计时提前至 M1，平台范围与具体候选见 [ADR-0002](0002-scene-quality-performance.md)。
 
 ## 理由与代价
 
