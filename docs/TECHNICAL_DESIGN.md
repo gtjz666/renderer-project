@@ -50,6 +50,14 @@ Forward+ 后续插入“相机深度预通过 → 分块光源列表 → 内存�
 - TBN 使用切线的 handedness；缺切线时明确生成或受控降级，不能静默输出错误法线。
 - CPU 场景资源与 GPU 对象有明确所有者。销毁顺序：停止提交 → 释放依赖资源 → 销毁渲染器 → 销毁上下文/窗口。
 
+## 摄像机与导航输入
+
+`Camera` 保存位置、朝向和透视投影参数，生成 view/projection 矩阵；导航控制器将键鼠输入转换为相机更新。自由漫游与基准轨迹共用相机，避免不同模式采用不同投影约定。
+
+自由漫游使用 yaw/pitch，世界 up 为 +Y，roll 固定为零，pitch 限制在建议的 [-89°, 89°] 范围。`forward` 包含俯仰，`right = normalize(cross(forward, worldUp))`；W/S 沿 forward，A/D 沿 right，Q/E 沿 worldUp。组合方向非零时归一化，再乘每秒速度与交互帧 delta time。鼠标相对位移乘灵敏度更新角度，不额外乘 delta time。交互模式对长停顿的步长作上限保护，避免恢复焦点时位移突跳；基准轨迹使用独立的固定采样时间。
+
+视口右键捕获、释放、失焦及 UI 输入优先级依 [场景实验方案](SCENE_EXPERIMENTS.md) 执行。窗口/视口非零尺寸变化更新投影宽高比；内部渲染比例不改变相机视野。保存视角包括位置、yaw/pitch、垂直 FOV、近远裁剪面，截图/基准记录同一组参数。M1 验收方向移动、斜向速度、帧率独立性、失焦恢复和菜单输入冲突。
+
 ## 材质与颜色空间
 
 采用 glTF metallic-roughness 基础语义：base color 和 emissive 颜色纹理按 sRGB 解码；metallic、roughness、occlusion、normal 为线性数据。金属度/粗糙度贴图按规范读取对应通道，不按视觉印象猜测。
