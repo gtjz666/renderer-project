@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-仓库只有初始化与设计文件。没有 `CMakeLists.txt`、预设、锁定依赖、可执行程序或构建 CI；现在不能构建和运行渲染器。
+仓库包含初始化、设计及模块目录说明。三方向目录位于 `src/rendering/`、`src/stylization/`、`src/simulation/`，共享输入与记录约定位于 `scenes/`、`shaders/`、`experiments/`。这些目录尚无功能代码。没有 `CMakeLists.txt`、预设、锁定依赖、可执行程序或构建 CI；现在不能构建和运行渲染器。
 
 当前用户指定目录是 `C:\Users\qcy_2\Desktop\渲染器`，与最初聊天工作目录 `C:\Users\qcy_2\Documents\ChatGPT\渲染器` 不同。后续在编辑器/Codex 中选择桌面目录作为项目，避免同时维护两个副本。
 
