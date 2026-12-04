@@ -2,6 +2,7 @@
 layout(location = 0) in vec3 position;
 uniform mat4 uVP, uReflectionVP;
 uniform float uTime, uAmplitude;
+uniform float uWaterLevel;
 uniform vec3 uWaveDir[4];
 uniform vec3 uWaveParams[4];
 out vec3 vPosition, vNormal;
@@ -17,6 +18,7 @@ void main() {
         dx += vec3(-q * a * k * d.x * d.x * sn, a * k * d.x * c, -q * a * k * d.y * d.x * sn);
         dz += vec3(-q * a * k * d.x * d.y * sn, a * k * d.y * c, -q * a * k * d.y * d.y * sn);
     }
+    p.y += uWaterLevel;
     vPosition = p;
     vNormal = normalize(cross(dz, dx));
     vReflection = uReflectionVP * vec4(p, 1);

@@ -1,5 +1,6 @@
 #define GLAD_GL_IMPLEMENTATION
 #include "rendering/Gpu.hpp"
+#include "core/Model.hpp"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include <fstream>
 #include <sstream>
@@ -158,60 +159,19 @@ static void radial(std::vector<Vertex> &out, Vec3 center, float bottom, float to
         triangle(out, center + Vec3{0, height, 0}, s, r, {0, 1, 0}, color);
     }
 }
-static void sphere(std::vector<Vertex> &out, Vec3 center, Vec3 size, Vec3 color) {
-    auto vertex = [&](float u, float v) {
-        Vec3 n{std::sin(v) * std::cos(u), std::cos(v), std::sin(v) * std::sin(u)};
-        return Vertex{center + Vec3{n.x * size.x, n.y * size.y, n.z * size.z},
-                      normalized({n.x / size.x, n.y / size.y, n.z / size.z}), color};
-    };
-    for (int y = 0; y < 16; ++y)
-        for (int x = 0; x < 24; ++x) {
-            float u = x * 2 * pi / 24, v = y * pi / 16, du = 2 * pi / 24, dv = pi / 16;
-            auto a = vertex(u, v), b = vertex(u + du, v), c = vertex(u + du, v + dv), d = vertex(u, v + dv);
-            out.insert(out.end(), {a, b, c, a, c, d});
-        }
-}
-std::vector<Vertex> makeScene() {
+std::vector<Vertex> makeScene(const std::filesystem::path &path) {
     std::vector<Vertex> v;
-    box(v, {0, -1.2f, 0}, {27, .8f, 27}, {.38f, .48f, .39f});
-    radial(v, {.3f, -.65f, -.8f}, 4.4f, 3.9f, 1.1f, {.56f, .57f, .42f}, 28);
-    radial(v, {.3f, .45f, -.8f}, 3.9f, 3.85f, .16f, {.49f, .64f, .37f}, 28);
-    // Lighthouse, shaded bands and observation deck.
-    radial(v, {.5f, .61f, -1.7f}, .9f, .72f, 3.3f, {.88f, .84f, .68f});
-    radial(v, {.5f, 1.8f, -1.7f}, .84f, .80f, .48f, {.78f, .25f, .20f});
-    radial(v, {.5f, 3.8f, -1.7f}, 1.05f, 1.05f, .18f, {.18f, .28f, .32f});
-    radial(v, {.5f, 3.98f, -1.7f}, .64f, .64f, .72f, {.30f, .61f, .66f});
-    radial(v, {.5f, 4.70f, -1.7f}, 1.0f, 0, .65f, {.77f, .28f, .21f});
-    for (int i = 0; i < 8; ++i) {
-        float a = i * pi / 4;
-        box(v, {.5f + .65f * std::cos(a), 4.34f, -1.7f + .65f * std::sin(a)}, {.08f, .74f, .08f},
-            {.18f, .27f, .29f});
-    }
-    // Pier and handrails, visible in the planar reflection.
-    for (int i = 0; i < 19; ++i)
-        box(v, {-2.4f, .37f, 1.3f + i * .31f}, {1.65f, .18f, .27f}, {.51f + i % 2 * .07f, .30f, .16f});
-    for (int i = 0; i < 4; ++i)
-        for (int side : {-1, 1}) {
-            float z = 1.6f + i * 1.5f;
-            box(v, {-2.4f + side * .7f, -.1f, z}, {.14f, 1.8f, .14f}, {.27f, .18f, .13f});
+    // Neutral tiled floor and small support shared by all demos.
+    for (int z = -8; z < 8; ++z)
+        for (int x = -8; x < 8; ++x) {
+            float c = (x + z) % 2 == 0 ? .36f : .40f;
+            box(v, {x + .5f, -.22f, z + .5f}, {1, .12f, 1}, {c, c + .04f, c + .06f});
         }
-    for (Vec3 p :
-         std::array<Vec3, 4>{{{-2, .6f, -2.2f}, {2.6f, .6f, -1}, {1.7f, .6f, 1.3f}, {-1, .6f, .1f}}}) {
-        radial(v, p, .13f, .10f, .8f, {.37f, .23f, .12f});
-        radial(v, p + Vec3{0, .6f, 0}, .72f, 0, 1.8f, {.19f, .43f, .29f}, 9);
-        radial(v, p + Vec3{0, 1.3f, 0}, .55f, 0, 1.35f, {.26f, .53f, .31f}, 9);
-    }
-    sphere(v, {2.4f, .65f, 1.9f}, {.70f, .65f, .65f}, {.85f, .48f, .24f});
-    sphere(v, {2.1f, .7f, 2.8f}, {.45f, .45f, .45f}, {.31f, .57f, .68f});
-    for (int i = 0; i < 9; ++i) {
-        float a = i * 2.4f;
-        sphere(v, {4.7f * std::cos(a), -.2f, 4.5f * std::sin(a)}, {.65f, .60f, .72f}, {.47f, .52f, .51f});
-    }
-    for (int i = 0; i < 3; ++i) {
-        float x = 5 + i * 1.5f, z = 1.8f + i * .4f;
-        radial(v, {x, -.1f, z}, .17f, .17f, .5f, {.85f, .29f, .16f}, 12);
-        radial(v, {x, .4f, z}, .17f, 0, .22f, {.95f, .8f, .47f}, 12);
-    }
+    radial(v, {0, -.16f, 0}, 1.9f, 1.9f, .18f, {.22f, .29f, .34f}, 64);
+    auto model = loadTestModel(path);
+    for (auto face : model.faces)
+        for (int i : face)
+            v.push_back({model.positions[i], model.normals[i], {.64f, .72f, .77f}});
     return v;
 }
 std::vector<Vertex> makeWater(int divisions) {

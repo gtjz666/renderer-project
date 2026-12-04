@@ -46,6 +46,7 @@ else()
     endif()
 endif()
 add_custom_command(TARGET renderer_lab POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/assets $<TARGET_FILE_DIR:renderer_lab>/assets
     COMMAND ${CMAKE_COMMAND} -E copy_directory ${CMAKE_CURRENT_SOURCE_DIR}/shaders $<TARGET_FILE_DIR:renderer_lab>/shaders
     COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:renderer_lab>/licenses
     COMMAND ${CMAKE_COMMAND} -E copy ${glfw_SOURCE_DIR}/LICENSE.md $<TARGET_FILE_DIR:renderer_lab>/licenses/GLFW.txt
@@ -56,5 +57,6 @@ include(CTest)
 if(BUILD_TESTING)
     add_executable(math_tests tests/math_tests.cpp)
     target_include_directories(math_tests PRIVATE src)
+    target_compile_definitions(math_tests PRIVATE LAB_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/assets/models/stanford-bunny.ply")
     add_test(NAME math_and_wave_invariants COMMAND math_tests)
 endif()

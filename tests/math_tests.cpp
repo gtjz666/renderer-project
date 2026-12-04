@@ -1,4 +1,5 @@
 #include "core/Math.hpp"
+#include "core/Model.hpp"
 #include "simulation/Water.hpp"
 #include <iostream>
 #include <stdexcept>
@@ -9,6 +10,16 @@ static void require(bool condition, const char *message) {
 }
 int main() {
     try {
+        auto model = loadTestModel(
+            std::filesystem::path(std::u8string(reinterpret_cast<const char8_t *>(LAB_MODEL_PATH))));
+        require(model.positions.size() == 35947 && model.faces.size() == 69451, "Pinned bunny topology");
+        float bottom = 1e6f, top = -1e6f;
+        for (size_t i = 0; i < model.positions.size(); ++i) {
+            bottom = std::min(bottom, model.positions[i].y);
+            top = std::max(top, model.positions[i].y);
+            require(std::isfinite(model.normals[i].y), "Finite model normals");
+        }
+        require(std::abs(top - bottom - 3.4f) < 1e-4f, "Common model normalization");
         Camera c;
         c.yaw = -90;
         c.pitch = 0;

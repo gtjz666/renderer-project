@@ -9,6 +9,7 @@ uniform vec3 uEye;
 uniform vec3 uSun;
 uniform int uToon, uBands, uClip, uShadows;
 uniform sampler2D uShadow;
+uniform float uClipHeight;
 float visibility(vec3 n) {
     if (uShadows == 0)
         return 1.;
@@ -23,7 +24,7 @@ float visibility(vec3 n) {
     return sum / 9.;
 }
 void main() {
-    if (uClip == 1 && vPosition.y < .01)
+    if (uClip == 1 && vPosition.y < uClipHeight + .01)
         discard;
     vec3 n = normalize(vNormal), view = normalize(uEye - vPosition);
     float diffuse = max(dot(n, uSun), 0.), shadow = visibility(n);

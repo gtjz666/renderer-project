@@ -21,4 +21,5 @@
 *.hdr binary
 *.exr binary
 *.glb binary
+*.ply binary
 *.pdf binary

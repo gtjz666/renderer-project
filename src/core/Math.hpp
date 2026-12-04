@@ -87,8 +87,8 @@ inline Mat4 ortho(float s, float nearZ, float farZ) {
     return m;
 }
 struct Camera {
-    Vec3 position{12, 8, 15};
-    float yaw = -129, pitch = -23, fov = 48;
+    Vec3 position{5, 3.5f, 7};
+    float yaw = -125.5f, pitch = -13.5f, fov = 42;
     Vec3 forward() const {
         float y = yaw * pi / 180, p = pitch * pi / 180;
         return normalized({std::cos(y) * std::cos(p), std::sin(p), std::sin(y) * std::cos(p)});

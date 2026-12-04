@@ -11,7 +11,8 @@ Renderer::Renderer(const std::filesystem::path &p)
       shadowProgram(p / "rendering/scene.vert", p / "rendering/shadow.frag"),
       sky(p / "common/fullscreen.vert", p / "rendering/sky.frag"),
       waterProgram(p / "simulation/water.vert", p / "simulation/water.frag"),
-      post(p / "common/fullscreen.vert", p / "stylization/post.frag"), terrain(makeScene()) {
+      post(p / "common/fullscreen.vert", p / "stylization/post.frag"),
+      terrain(makeScene(p.parent_path() / "assets/models/stanford-bunny.ply")) {
     glGenVertexArrays(1, &fullscreen);
     for (auto &q : queries)
         glGenQueries(12, q.ids);
@@ -49,13 +50,18 @@ void Renderer::scenePass(const Camera &c, const Mat4 &vp, const Mat4 &lightVP, c
     scene.set("uToon", s.toon ? 1 : 0);
     scene.set("uBands", s.bands);
     scene.set("uClip", clip ? 1 : 0);
+    scene.set("uClipHeight", s.waterLevel);
     scene.set("uShadows", s.shadows ? 1 : 0);
     texture(0, shadow.depth);
     scene.set("uShadow", 0);
     terrain.draw();
     ++drawCalls;
 }
-void Renderer::render(const Camera &camera, const Settings &s, float time, int outputW, int outputH) {
+void Renderer::render(const Camera &camera, const Settings &requested, float time, int outputW, int outputH) {
+    Settings s = requested;
+    s.toon = s.demo == 1 && s.toon;
+    s.outline = s.demo == 1 && s.outline;
+    s.water = s.demo == 2 && s.water;
     // Poll every slot without waiting; unavailable GPU data remains explicitly pending.
     for (auto &q : queries)
         if (q.pending) {
@@ -81,8 +87,9 @@ void Renderer::render(const Camera &camera, const Settings &s, float time, int o
     drawCalls = 0;
     opaque.resize(width, height);
     combined.resize(width, height);
-    reflection.resize(std::max(1, int(width * s.reflectionScale)),
-                      std::max(1, int(height * s.reflectionScale)));
+    if (s.water)
+        reflection.resize(std::max(1, int(width * s.reflectionScale)),
+                          std::max(1, int(height * s.reflectionScale)));
     shadow.resize(s.quality == 0   ? 512
                   : s.quality == 1 ? 1024
                                    : 2048,
@@ -90,7 +97,7 @@ void Renderer::render(const Camera &camera, const Settings &s, float time, int o
                   : s.quality == 1 ? 1024
                                    : 2048,
                   true);
-    if (lastQuality != s.quality) {
+    if (s.water && lastQuality != s.quality) {
         water = std::make_unique<Mesh>(makeWater(s.quality == 0 ? 64 : s.quality == 1 ? 112 : 160));
         lastQuality = s.quality;
     }
@@ -117,14 +124,14 @@ void Renderer::render(const Camera &camera, const Settings &s, float time, int o
     }
     stamp(1);
     Camera reflected = camera;
-    reflected.position.y = -camera.position.y;
+    reflected.position.y = 2 * s.waterLevel - camera.position.y;
     reflected.pitch = -camera.pitch;
     Mat4 reflectionView = lookAt(reflected.position, reflected.position + reflected.forward(), {0, -1, 0});
     Mat4 reflectionVP = projection * reflectionView;
     stamp(2);
-    reflection.bind();
-    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
     if (s.water && s.reflection) {
+        reflection.bind();
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         skyPass(reflected, reflectionView, {0, -1, 0}, aspect);
         scenePass(reflected, reflectionVP, lightVP, s, true);
     }
@@ -154,6 +161,7 @@ void Renderer::render(const Camera &camera, const Settings &s, float time, int o
         waterProgram.set("uReflectionVP", reflectionVP);
         waterProgram.set("uTime", time);
         waterProgram.set("uAmplitude", s.amplitude);
+        waterProgram.set("uWaterLevel", s.waterLevel);
         waterProgram.set("uDistortion", s.distortion);
         waterProgram.set("uEye", camera.position);
         waterProgram.set("uSun", sun());

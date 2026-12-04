@@ -69,6 +69,6 @@ struct Target {
 };
 void texture(int unit, GLuint tex);
 void capturePng(const std::filesystem::path &path, int width, int height);
-std::vector<Vertex> makeScene();
+std::vector<Vertex> makeScene(const std::filesystem::path& model);
 std::vector<Vertex> makeWater(int divisions);
 } // namespace lab

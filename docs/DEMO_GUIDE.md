@@ -1,6 +1,14 @@
-# Toon + Water 首个实时演示
+# 独立功能展示与操作说明
 
-实现日期：2026-12-04。运行平台：Windows x64、C++20、OpenGL 4.5 Core。用户指定 CLion；使用其附带 MinGW/CMake/Ninja，不依赖 VS2019 或 Windows SDK。
+更新日期：2026-12-04。Windows x64、C++20、OpenGL 4.5 Core。使用 CLion 附带 MinGW/CMake/Ninja。
+
+## 页面与语言
+
+左侧显眼位置列出三个页面：模型基准（默认）、赛璐璐、水面。每次仅显示选中效果，赛璐璐只是可扩展风格库的第一个选项；水面页面不叠加卡通/描边。切页不重置相机。三个页面使用同一份 Stanford Bunny、位置/尺度和灯光；仅切换算法与必要介质。
+
+默认中文，左上角 English/中文 按钮即时切换全部主要控件、说明和操作提示。使用本机 `C:/Windows/Fonts/msyh.ttc`，不分发系统字体；若缺失则回退英文并记录日志。CLI 可用 `--language zh|en`。
+
+右下角常驻摄像机提示，不会随左栏滚动消失：按住右键移动鼠标转向，同时 WASD 移动、Q/E 升降、Shift 加速；松开右键或按 Esc 释放鼠标后操作面板。
 
 ## 构建与启动
 
@@ -19,23 +27,23 @@ CLion 打开仓库根目录，Toolchains 选择 Bundled MinGW，CMake 使用自�
 
 ## 真实已有能力
 
-- 程序生成的临水小岛、灯塔、栈桥、树、材质球与浮标，无外部模型/贴图。
+- 统一 Stanford Bunny 原始扫描网格，35,947 顶点、69,451 三角形；中性地面与底座由程序生成。模型归属和使用条件见 [模型记录](../assets/models/README.md)。
 - 鼠标右键捕获、相对朝向 WASD、Q/E 升降、Shift 加速、Esc 释放；窗口失焦退出捕获。相机限俯仰，组合移动归一化，速度按时间计算。
 - 分段漫反射（2–6 档）、阈值镜面亮斑、可切换连续 Blinn–Phong 对照。
 - 深度/法线邻域边缘检测与描边宽度；水面使用独立材质标记避免内部波纹误描边。
 - 方向光深度阴影及 3×3 PCF。HDR 浮点颜色、指数曝光映射与近似 gamma 显示变换。
 - 四组解析 Gerstner 风格波浪、解析切线/法线、平面反射、屏幕空间折射扰动、深度差吸收近似、Fresnel 与岸边泡沫近似。
-- 水面开关、振幅、折射强度、反射/泡沫开关、暂停/重置/单步；保存/恢复当前会话中的相机视角。
+- 水面开关、水位、振幅、折射强度、反射/泡沫开关、暂停/重置/单步；反射相机与裁剪平面跟随水位。保存/恢复当前会话中的相机视角。
 - 低/中/高质量：内部比例 0.65/0.85/1.0，反射相对比例 0.30/0.45/0.65，阴影 512/1024/2048，水网格每边 64/112/160 段。效果开关独立于该资源质量档位。
 - 滚动 FPS、帧时间曲线、CPU 渲染提交时间和异步 GPU shadow/reflection/opaque/water/post/total 时间；GPU total 不包含 UI、swap、CPU 分配，不能代替整帧墙钟时间。
 
 ## 截图和重复运行
 
 ```powershell
-./build/clion-release/renderer_lab.exe --hidden --frames 180 --freeze --no-ui --capture captures/toon-water.png
-./build/clion-release/renderer_lab.exe --hidden --frames 180 --freeze --no-ui --toon 0 --outline 0 --capture captures/smooth-water.png
-./build/clion-release/renderer_lab.exe --hidden --frames 180 --freeze --no-ui --water 0 --capture captures/no-water.png
-./build/clion-release/renderer_lab.exe --hidden --frames 720 --freeze --no-ui --benchmark benchmark-results/high.csv
+./build/clion-release/renderer_lab.exe --hidden --frames 180 --freeze --demo model --language zh --capture captures/model.png
+./build/clion-release/renderer_lab.exe --hidden --frames 180 --freeze --demo toon --language zh --capture captures/toon.png
+./build/clion-release/renderer_lab.exe --hidden --frames 180 --freeze --demo water --language en --capture captures/water.png
+./build/clion-release/renderer_lab.exe --hidden --frames 720 --freeze --no-ui --demo water --benchmark benchmark-results/high.csv
 ./build/clion-release/renderer_lab.exe --hidden --frames 150 --smoke --capture captures/smoke.png
 ```
 

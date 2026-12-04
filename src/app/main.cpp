@@ -18,6 +18,11 @@
 namespace {
 using namespace lab;
 int glErrors = 0;
+bool chinese = true;
+const char *L(const char *en, const char *zh) {
+    return chinese ? zh : en;
+}
+
 std::filesystem::path utf8Path(const std::string &text) {
     return std::filesystem::path(std::u8string(reinterpret_cast<const char8_t *>(text.data()), text.size()));
 }
@@ -53,7 +58,17 @@ Options parse(int argc, char **argv) {
             o.capture = utf8Path(value());
         else if (a == "--benchmark")
             o.benchmark = utf8Path(value());
-        else if (a == "--toon")
+        else if (a == "--language") {
+            auto language = value();
+            if (language != "zh" && language != "en")
+                throw std::runtime_error("Language must be zh/en");
+            chinese = language == "zh";
+        } else if (a == "--demo") {
+            auto demo = value();
+            if (demo != "model" && demo != "toon" && demo != "water")
+                throw std::runtime_error("Demo must be model/toon/water");
+            o.settings.selectDemo(demo == "model" ? 0 : demo == "toon" ? 1 : 2);
+        } else if (a == "--toon")
             o.settings.toon = std::stoi(value()) != 0;
         else if (a == "--water")
             o.settings.water = std::stoi(value()) != 0;
@@ -84,6 +99,12 @@ Options parse(int argc, char **argv) {
         throw std::runtime_error("Hidden runs require --frames");
     if (!o.capture.empty() && o.frames == 0)
         throw std::runtime_error("Capture requires --frames");
+    if (o.settings.demo != 1) {
+        o.settings.toon = false;
+        o.settings.outline = false;
+    }
+    if (o.settings.demo != 2)
+        o.settings.water = false;
     return o;
 }
 struct Sample {
@@ -123,8 +144,10 @@ void report(const std::filesystem::path &path, const std::vector<Sample> &sample
          << "\nReflection: " << o.settings.reflection << "\nShadows: " << o.settings.shadows
          << "\nFoam: " << o.settings.foam << "\nExposure: " << o.settings.exposure
          << "\nQuality: " << o.settings.quality << "\nRender scale: " << o.settings.scale
-         << "\nReflection scale: " << o.settings.reflectionScale
-         << "\nCamera: position 12,8,15; yaw -129; pitch -23; vertical FOV 48; near .1; far 120\nWave field: "
+         << "\nReflection scale: " << o.settings.reflectionScale << "\nDemo: " << o.settings.demo
+         << "\nModel: Stanford Bunny bun_zipper.ply\nWater level: " << o.settings.waterLevel
+         << "\nCamera: position 5,3.5,7; yaw -125.5; pitch -13.5; vertical FOV 42; near .1; far 120\nWave "
+            "field: "
             "Water.hpp four-wave table; initial time 1.8 seconds\nFrozen: "
          << o.freeze << "\nUI: " << o.ui
          << "\nWarmup: 120 frames\nVSync: off\nGPU readings are asynchronous and may describe earlier "
@@ -146,8 +169,8 @@ int runApplication(int argc, char **argv) {
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
         glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
         glfwWindowHint(GLFW_VISIBLE, options.hidden ? GLFW_FALSE : GLFW_TRUE);
-        window =
-            glfwCreateWindow(options.width, options.height, "Renderer Lab | Toon + Water", nullptr, nullptr);
+        window = glfwCreateWindow(options.width, options.height, "Renderer Lab | Feature Gallery", nullptr,
+                                  nullptr);
         if (!window)
             throw std::runtime_error("OpenGL 4.5 Core unavailable");
         glfwMakeContextCurrent(window);
@@ -165,6 +188,13 @@ int runApplication(int argc, char **argv) {
         ImGui::CreateContext();
         ImGui::StyleColorsDark();
         ImGui::GetIO().IniFilename = nullptr;
+        auto *font = ImGui::GetIO().Fonts->AddFontFromFileTTF(
+            "C:/Windows/Fonts/msyh.ttc", 17.f, nullptr, ImGui::GetIO().Fonts->GetGlyphRangesChineseFull());
+        if (!font) {
+            chinese = false;
+            std::cerr << "Chinese font unavailable; using English UI\n";
+        }
+
         if (!ImGui_ImplGlfw_InitForOpenGL(window, true) || !ImGui_ImplOpenGL3_Init("#version 330 core"))
             throw std::runtime_error("UI initialization failed");
         uiInitialized = true;
@@ -239,21 +269,21 @@ int runApplication(int argc, char **argv) {
                 if (!settings.paused && !options.freeze)
                     simulationTime += options.frames > 0 ? 1.f / 60 : float(std::min(dt, .05));
                 if (options.smoke) {
-                    if (frame == 25)
+                    if (frame == 25) {
+                        settings.selectDemo(1);
                         settings.preset(0);
+                    }
                     if (frame == 50) {
+                        settings.selectDemo(2);
                         settings.preset(1);
-                        settings.toon = false;
+                        chinese = false;
                     }
-                    if (frame == 75) {
-                        settings.water = false;
-                        settings.outline = false;
-                    }
+                    if (frame == 75)
+                        settings.selectDemo(0);
                     if (frame == 100) {
+                        settings.selectDemo(2);
                         settings.preset(2);
-                        settings.toon = true;
-                        settings.water = true;
-                        settings.outline = true;
+                        chinese = true;
                         glfwSetWindowSize(window, 1024, 768);
                     }
                 }
@@ -261,76 +291,132 @@ int runApplication(int argc, char **argv) {
                 if (history.size() > 240)
                     history.erase(history.begin());
                 if (options.ui) {
-                    ImGui::SetNextWindowPos({20, 20}, ImGuiCond_FirstUseEver);
-                    ImGui::SetNextWindowSize({340, float(h - 40)}, ImGuiCond_Always);
-                    ImGui::Begin("RENDERER LAB");
+                    ImGui::SetNextWindowPos({18, 18}, ImGuiCond_Always);
+                    ImGui::SetNextWindowSize({370, float(h - 36)}, ImGuiCond_Always);
+                    ImGui::Begin(L("Renderer Lab", "渲染实验室"), nullptr, ImGuiWindowFlags_NoMove);
                     ImGui::PushItemWidth(130);
-                    ImGui::TextColored({.4f, .9f, .8f, 1}, "01  CEL SHADING / 02  WATER");
-                    ImGui::TextWrapped("Procedural coastal diorama. Hold RMB to look, WASD to fly, Q/E "
-                                       "vertical, Shift faster.");
+                    ImGui::TextUnformatted(L("FEATURE GALLERY", "独立功能展示"));
+                    ImGui::SameLine();
+                    if (font && ImGui::Button(chinese ? "English" : "中文"))
+                        chinese = !chinese;
                     ImGui::Separator();
-                    float mean = std::accumulate(history.begin(), history.end(), 0.f) /
-                                 std::max(size_t(1), history.size());
-                    ImGui::Text("%.0f FPS  |  %.2f ms frame", mean > 0 ? 1000 / mean : 0, mean);
-                    ImGui::PlotLines("##frame", history.data(), int(history.size()), 0,
-                                     "Frame wall time (ms)", 0, 40, {0, 45});
-                    ImGui::Text("CPU render submit: %.2f ms", cpuMs);
-                    if (renderer.gpuReady) {
-                        const char *names[] = {"Shadow",       "Reflection",     "Opaque",
-                                               "Water + copy", "Post / outline", "GPU total"};
-                        for (int i = 0; i < 6; ++i)
-                            ImGui::Text("%-16s %6.3f ms", names[i], renderer.gpuMs[i]);
-                    } else
-                        ImGui::TextUnformatted("GPU timing: pending");
-                    ImGui::Text("Internal %d x %d | %d draws", renderer.width, renderer.height,
-                                renderer.drawCalls);
-                    ImGui::Text("Main-view triangles: %zu", renderer.triangles);
-                    ImGui::Separator();
-                    if (ImGui::CollapsingHeader("Stylization", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        ImGui::Checkbox("Cel / Toon shading", &settings.toon);
-                        ImGui::SliderInt("Light bands", &settings.bands, 2, 6);
-                        ImGui::Checkbox("Depth + normal outlines", &settings.outline);
-                        ImGui::SliderFloat("Outline width", &settings.outlineWidth, .5f, 3.f, "%.1f px");
+                    const char *en[] = {"01  Model reference", "02  Cel shading", "03  Water surface"};
+                    const char *zh[] = {"01  模型基准", "02  赛璐璐着色", "03  水面渲染"};
+                    for (int i = 0; i < 3; ++i) {
+                        ImGui::PushID(i);
+                        if (ImGui::Selectable(L(en[i], zh[i]), settings.demo == i))
+                            settings.selectDemo(i);
+                        ImGui::PopID();
                     }
-                    if (ImGui::CollapsingHeader("Water surface", ImGuiTreeNodeFlags_DefaultOpen)) {
-                        ImGui::Checkbox("Water visible", &settings.water);
-                        ImGui::Checkbox("Planar reflection", &settings.reflection);
-                        ImGui::Checkbox("Shoreline foam", &settings.foam);
-                        ImGui::SliderFloat("Wave amplitude", &settings.amplitude, 0, 2, "%.2f");
-                        ImGui::SliderFloat("Refraction distortion", &settings.distortion, 0, .06f, "%.3f");
-                        ImGui::Checkbox("Pause waves", &settings.paused);
-                        if (ImGui::Button("Reset waves"))
+                    ImGui::TextWrapped("%s", L("Shared subject: Stanford Bunny (69,451 triangles)",
+                                               "统一测试模型：斯坦福兔（69,451 个三角形）"));
+                    ImGui::Separator();
+                    if (settings.demo == 0) {
+                        ImGui::TextWrapped("%s",
+                                           L("Neutral lighting reference. Select one feature above to begin. "
+                                             "Cel shading is one optional style, not the default appearance.",
+                                             "中性光照基准。选择上方功能开始观察。赛璐璐只是风格化效果之一，"
+                                             "不作为默认画面。"));
+                    }
+                    if (settings.demo == 1) {
+                        ImGui::TextWrapped(
+                            "%s",
+                            L("Quantized lighting and depth/normal outlines. Water is disabled on this page.",
+                              "光照分段与深度/法线描边。本页不叠加水面效果。"));
+                        ImGui::Checkbox(L("Cel shading", "启用赛璐璐"), &settings.toon);
+                        ImGui::SliderInt(L("Light bands", "光照色阶"), &settings.bands, 2, 6);
+                        ImGui::Checkbox(L("Outlines", "轮廓描边"), &settings.outline);
+                        ImGui::SliderFloat(L("Outline width", "描边宽度"), &settings.outlineWidth, .5f, 3.f,
+                                           "%.1f px");
+                    }
+                    if (settings.demo == 2) {
+                        ImGui::TextWrapped("%s",
+                                           L("Water-only experiment. The same bunny reveals reflection and "
+                                             "refraction. No cel shading is applied.",
+                                             "独立水面实验。使用同一兔模型观察反射与折射，不叠加赛璐璐。"));
+                        ImGui::Checkbox(L("Water visible", "显示水面"), &settings.water);
+                        ImGui::Checkbox(L("Planar reflection", "平面反射"), &settings.reflection);
+                        ImGui::Checkbox(L("Shoreline foam", "边缘泡沫"), &settings.foam);
+                        ImGui::SliderFloat(L("Water level", "水位高度"), &settings.waterLevel, .15f, 1.5f,
+                                           "%.2f");
+                        ImGui::SliderFloat(L("Wave amplitude", "波浪振幅"), &settings.amplitude, 0, 2,
+                                           "%.2f");
+                        ImGui::SliderFloat(L("Refraction", "折射扰动"), &settings.distortion, 0, .06f,
+                                           "%.3f");
+                        ImGui::Checkbox(L("Pause waves", "暂停波浪"), &settings.paused);
+                        if (ImGui::Button(L("Reset waves", "重置波浪")))
                             simulationTime = 0;
                         ImGui::SameLine();
-                        if (ImGui::Button("Step 1/60 s")) {
+                        if (ImGui::Button(L("Step 1/60 s", "单步 1/60 秒"))) {
                             settings.paused = true;
                             simulationTime += 1.f / 60;
                         }
                     }
-                    if (ImGui::CollapsingHeader("Quality / camera", ImGuiTreeNodeFlags_DefaultOpen)) {
+                    ImGui::Separator();
+                    if (ImGui::CollapsingHeader(L("Quality and camera", "画质与摄像机"),
+                                                ImGuiTreeNodeFlags_DefaultOpen)) {
                         int q = settings.quality;
-                        if (ImGui::Combo("Preset", &q, "Low\0Medium\0High\0"))
+                        if (ImGui::Combo(L("Quality", "画质档位"), &q,
+                                         chinese ? "低\0中\0高\0" : "Low\0Medium\0High\0"))
                             settings.preset(q);
-                        ImGui::Checkbox("Directional shadows", &settings.shadows);
-                        ImGui::SliderFloat("Exposure", &settings.exposure, .4f, 2);
-                        ImGui::SliderFloat("Vertical FOV", &camera.fov, 30, 80);
-                        if (ImGui::Checkbox("VSync", &vsync))
+                        ImGui::Checkbox(L("Shadows", "方向光阴影"), &settings.shadows);
+                        ImGui::SliderFloat(L("Exposure", "曝光"), &settings.exposure, .4f, 2);
+                        ImGui::SliderFloat(L("Vertical FOV", "垂直视场角"), &camera.fov, 30, 80);
+                        if (ImGui::Checkbox(L("VSync", "垂直同步"), &vsync))
                             glfwSwapInterval(vsync ? 1 : 0);
-                        if (ImGui::Button("Reset view"))
+                        if (ImGui::Button(L("Reset view", "重置视角")))
                             camera = Camera{};
                         ImGui::SameLine();
-                        if (ImGui::Button("Save view")) {
+                        if (ImGui::Button(L("Save view", "保存视角"))) {
                             savedCamera = camera;
                             hasSaved = true;
                         }
-                        if (hasSaved && ImGui::Button("Restore saved view"))
+                        if (hasSaved && ImGui::Button(L("Restore view", "恢复已保存视角")))
                             camera = savedCamera;
                     }
-                    ImGui::Separator();
-                    ImGui::TextWrapped("Gerstner-style analytic waves + planar optical approximations. No "
-                                       "fluid solver or underwater camera.");
-                    ImGui::TextWrapped("%s", gpu.c_str());
+                    if (ImGui::CollapsingHeader(L("Performance", "性能监测"),
+                                                ImGuiTreeNodeFlags_DefaultOpen)) {
+                        float mean = std::accumulate(history.begin(), history.end(), 0.f) /
+                                     std::max(size_t(1), history.size());
+                        ImGui::Text("%.0f FPS | %.2f ms", mean > 0 ? 1000 / mean : 0, mean);
+                        ImGui::PlotLines("##frame", history.data(), int(history.size()), 0,
+                                         L("Frame time (ms)", "帧耗时（毫秒）"), 0, 40, {0, 40});
+                        ImGui::Text(L("CPU submit: %.2f ms", "CPU 提交：%.2f 毫秒"), cpuMs);
+                        const char *namesEn[] = {"Shadow",     "Reflection", "Opaque",
+                                                 "Water/copy", "Post",       "GPU total"};
+                        const char *namesZh[] = {"阴影", "反射", "模型", "水面/复制", "后处理", "GPU 总计"};
+                        if (renderer.gpuReady) {
+                            for (int i = 0; i < 6; ++i)
+                                ImGui::Text("%s: %.3f ms", L(namesEn[i], namesZh[i]), renderer.gpuMs[i]);
+                        } else
+                            ImGui::TextUnformatted(L("GPU queries pending", "GPU 计时等待中"));
+                        ImGui::Text("%d x %d | %d draws", renderer.width, renderer.height,
+                                    renderer.drawCalls);
+                    }
+                    if (settings.demo == 2)
+                        ImGui::TextWrapped("%s", L("Analytic waves; no fluid solver or underwater shading.",
+                                                   "解析波浪近似；尚无完整流体求解与水下着色。"));
                     ImGui::PopItemWidth();
+                    ImGui::End();
+                    // Persistent non-interactive help remains visible even when the sidebar scrolls.
+                    ImGui::SetNextWindowPos({float(w - 18), float(h - 18)}, ImGuiCond_Always, {1, 1});
+                    ImGui::SetNextWindowSize({400, 0});
+                    ImGui::SetNextWindowBgAlpha(.88f);
+                    ImGui::Begin("##navigation_help", nullptr,
+                                 ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
+                                     ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoSavedSettings);
+                    ImGui::TextColored({.4f, .95f, .8f, 1}, "%s", L("CAMERA CONTROLS", "摄像机操作提示"));
+                    ImGui::TextUnformatted(
+                        L("Hold RMB + move mouse : Look around", "按住鼠标右键并移动鼠标：改变朝向"));
+                    ImGui::TextUnformatted(
+                        L("RMB + W / S : Forward / Back", "右键 + W / S：沿朝向前进 / 后退"));
+                    ImGui::TextUnformatted(
+                        L("RMB + A / D : Strafe left / right", "右键 + A / D：向左 / 向右平移"));
+                    ImGui::TextUnformatted(L("RMB + Q / E : Down / Up", "右键 + Q / E：下降 / 上升"));
+                    ImGui::TextUnformatted(
+                        L("Shift : Faster     Esc : Release cursor", "Shift：加速    Esc：释放鼠标"));
+                    ImGui::TextUnformatted(
+                        L("Release RMB to use the sidebar", "松开右键后，可操作左侧功能与参数"));
                     ImGui::End();
                 }
                 auto begin = std::chrono::steady_clock::now();

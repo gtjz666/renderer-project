@@ -4,11 +4,19 @@
 
 namespace lab {
 struct Settings {
-    bool toon = true, outline = true, water = true, reflection = true, shadows = true, foam = true,
+    bool toon = false, outline = false, water = false, reflection = true, shadows = true, foam = true,
          paused = false;
     int bands = 3, quality = 2;
     float outlineWidth = 1.2f, amplitude = 1, distortion = .025f, exposure = 1.15f;
     float scale = 1, reflectionScale = .65f;
+    float waterLevel = .65f;
+    int demo = 0;
+    void selectDemo(int page) {
+        demo = page;
+        toon = page == 1;
+        outline = page == 1;
+        water = page == 2;
+    }
     void preset(int q) {
         quality = q;
         scale = q == 0 ? .65f : q == 1 ? .85f : 1.f;

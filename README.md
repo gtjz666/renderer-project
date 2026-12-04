@@ -2,9 +2,9 @@
 
 面向游戏图形学与渲染岗位的个人作品集项目：以一个特定 3D 场景为主体，研究实时渲染效果、游戏画面风格算法和物理仿真，共享摄像机、画质设置、性能监测和可复现实验工具。
 
-**当前阶段：首个实时演示已实现并在 CLion 配套工具链与 RTX 4080 Laptop GPU 上构建、运行验证。** 已包含赛璐璐着色/描边、水面波浪/反射/折射、WASD 摄像机及性能面板。完整 PBR、IBL、模型导入和流体求解尚未实现。
+**当前阶段：独立功能展厅可运行。** 默认中文，可切换 English；模型基准、赛璐璐、水面各自独立展示，共用 Stanford Bunny 和摄像机。右下角持续显示导航操作。已在 CLion 配套工具链与 RTX 4080 Laptop GPU 上验证。完整 PBR、IBL、通用模型导入与流体求解尚未实现。
 
-![卡通与水面演示](docs/media/toon-water.png)
+![模型基准与中文界面](docs/media/gallery-model-zh.png)
 
 ## 运行
 
@@ -15,7 +15,7 @@
 ./build/clion-release/renderer_lab.exe
 ```
 
-鼠标右键控制朝向，WASD 漫游，Q/E 升降，Shift 加速；释放右键操作左侧面板。详细构建、代理选项、截图与验证命令见 [运行说明](docs/DEMO_GUIDE.md)。
+按住鼠标右键后，移动鼠标控制朝向、WASD 漫游、Q/E 升降、Shift 加速；释放右键或 Esc 后操作左侧面板。左上方选择功能与语言，右下角有常驻操作提示。详细命令见 [运行说明](docs/DEMO_GUIDE.md)。
 
 仓库：[gtjz666/renderer-project](https://github.com/gtjz666/renderer-project)。
 
@@ -46,7 +46,7 @@
 | 文档 | 内容 |
 | --- | --- |
 | [首个演示与算法](docs/DEMO_GUIDE.md) | 真实构建命令、控制、算法及局限 |
-| [验证记录](experiments/toon-water-validation.md) | 本轮验证结果与复现方法 |
+| [验证记录](experiments/gallery-validation.md) | 独立页面、模型和双语验证 |
 | [整体方案](docs/PROJECT_PLAN.md) | 定位、技术路线比较、场景设计、讨论事项 |
 | [三方向范围决策](docs/decisions/0003-three-track-laboratory.md) | 已确认范围、候选算法与本轮初始化边界 |
 | [技术设计](docs/TECHNICAL_DESIGN.md) | 模块边界、帧流程、坐标与颜色约定 |
