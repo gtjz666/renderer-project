@@ -1,5 +1,7 @@
 # 技术设计草案
 
+实现状态（2026-12-04）：首个卡通与水面闭环已落地，当前使用连续 Blinn–Phong 与 Toon 对照，不含完整 PBR/IBL。实际管线和限制见 [首个演示](DEMO_GUIDE.md)；下文仍含长线提案，不代表全部实现。
+
 状态：Proposed。本文描述拟议架构，不代表已有代码。三方向范围按 [ADR-0003](decisions/0003-three-track-laboratory.md) 执行，图形 API 仍待确定。算法参考见 [参考资料](REFERENCES.md)。
 
 ## 模块与责任

@@ -1,6 +1,6 @@
 # 实验记录约定
 
-当前只有实验规范，无算法结果或基准数据。三方向分别标记 `rendering`、`stylization`、`simulation`，每个实验对应一个清楚的问题。
+当前已有 [卡通与水面验证记录](toon-water-validation.md)。三方向分别标记 `rendering`、`stylization`、`simulation`，每个实验对应一个清楚的问题；以下为记录规范，尚未全部实现自动化。
 
 实施时每份实验记录包含：
 

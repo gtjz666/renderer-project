@@ -1,6 +1,6 @@
 # 着色器约定
 
-当前仅初始化，无着色器代码，图形 API 与具体着色语言尚未锁定。
+当前已有 GLSL 330 着色器，运行于 OpenGL 4.5 Core 上下文：`rendering/` 场景/阴影/天空，`simulation/` 水面，`stylization/` 描边与显示变换，`common/` 全屏三角形。具体能力见运行文档。
 
 实施时按 `common/`（公共数学/采样）、`rendering/`（渲染效果）、`stylization/`（风格化）、`simulation/`（仅未来 GPU 仿真需要时）组织实际文件，避免重复公式。版本、编译入口、资源绑定和诊断方式由选定 API 决定，不预建空文件。
 

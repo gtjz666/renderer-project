@@ -2,7 +2,7 @@
 
 ## 当前阶段
 
-仓库包含初始化、设计及模块目录说明。三方向目录位于 `src/rendering/`、`src/stylization/`、`src/simulation/`，共享输入与记录约定位于 `scenes/`、`shaders/`、`experiments/`。这些目录尚无功能代码。没有 `CMakeLists.txt`、预设、锁定依赖、可执行程序或构建 CI；现在不能构建和运行渲染器。
+首个赛璐璐/水面演示已实现，使用 CLion 配套 MinGW/CMake/Ninja。已有根目录 CMakeLists.txt、预设、锁定依赖、数值测试、运行脚本与实际 GPU 验证；远程构建 CI 尚未配置。具体操作以 [运行说明](DEMO_GUIDE.md) 为准。
 
 当前用户指定目录是 `C:\Users\qcy_2\Desktop\渲染器`，与最初聊天工作目录 `C:\Users\qcy_2\Documents\ChatGPT\渲染器` 不同。后续在编辑器/Codex 中选择桌面目录作为项目，避免同时维护两个副本。
 
@@ -18,12 +18,12 @@ git diff --check
 
 已存在本地目录时直接进入该目录，不要重复克隆。远程地址不包含凭据；认证由本机 Git 凭据管理器处理。网络代理仅为本机设置，不将端口或凭据写进共享配置。
 
-## M1 拟议工具链
+## 当前工具链
 
-Windows x64 优先，具备 C++20 的 MSVC 工具链、CMake、构建工具和支持 OpenGL 4.5 Core 的显卡驱动。编译器、CMake 最低版本、生成器和依赖版本在 M1 实际安装/探测后锁定。路径应支持中文和空格，不能假定用户一定放在纯英文目录。
+按用户要求采用 CLion 的 MinGW、CMake 和 Ninja，C++20、OpenGL 4.5 Core，Windows x64。实际验证采用 CLion 2026.3.0.3 的 GCC 15.2.0/CMake 4.4.2；源码要求 CMake 至少 3.24。脚本支持显式指定 CLion 安装目录，不硬编码当前机器路径。
 
-M1 将新增真实可运行的配置/构建/测试命令，以及调试和 Release 预设。环境探测不等于安装成功；在正式构建前验证工具链、驱动能力和干净检出流程。
+运行 `./tools/build.ps1` 配置、构建并执行 CTest；`./tools/smoke.ps1` 执行实际 GPU 冒烟与截图对照。Debug/Release 可通过参数或预设选择。中文项目目录及中文截图文件名已验证。首轮依赖获取需要网络，后续使用本地构建缓存。
 
 ## 尚未决定
 
-项目许可证、目标 GPU、具体依赖版本及场景素材。见 [方案讨论项](PROJECT_PLAN.md) 与 [决策记录](decisions/0001-rendering-direction.md)。
+项目自身许可证、正式展示场景和深入研究方向仍可讨论。依赖已锁定，实际实验场景使用程序几何；正式实施决策见 [ADR-0004](decisions/0004-toon-water-first-demo.md)。

@@ -1,0 +1,21 @@
+{
+  "version": 5,
+  "configurePresets": [
+    {
+      "name": "release",
+      "displayName": "CLion toolchain / Release",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/preset-release",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release", "BUILD_TESTING": "ON" }
+    },
+    {
+      "name": "debug",
+      "inherits": "release",
+      "displayName": "CLion toolchain / Debug",
+      "binaryDir": "${sourceDir}/build/preset-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    }
+  ],
+  "buildPresets": [ { "name": "release", "configurePreset": "release" } ],
+  "testPresets": [ { "name": "release", "configurePreset": "release", "output": { "outputOnFailure": true } } ]
+}

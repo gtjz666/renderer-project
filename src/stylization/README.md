@@ -1,6 +1,6 @@
 # stylization：游戏画面风格算法
 
-状态：初始化目录约定，无实现。
+状态：首个 Toon 分段光照及深度/法线描边已实现于 `shaders/rendering/scene.frag` 与 `shaders/stylization/post.frag`，由共享 Renderer 调度。没有为本目录新增空包装类。其他风格仍是候选。
 
 负责可切换的风格化着色和后处理。候选为 Toon 分段着色、基于深度/法线或几何的描边，以及调色；像素化、素描、水彩属于后续候选，不全部列入首版。
 
